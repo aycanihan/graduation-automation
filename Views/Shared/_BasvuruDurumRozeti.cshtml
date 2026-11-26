@@ -1,0 +1,11 @@
+@model BasvuruDurumu
+@{
+    var sinif = Model switch
+    {
+        BasvuruDurumu.Basvuruldu or BasvuruDurumu.DanismanIncelemesinde => "badge--warn",
+        BasvuruDurumu.DanismanIadeEtti or BasvuruDurumu.DanismanReddetti => "badge--danger",
+        BasvuruDurumu.Taslak => "",
+        _ => "badge--accent"
+    };
+}
+<span class="badge @sinif">@Model.PersonelMetin()</span>

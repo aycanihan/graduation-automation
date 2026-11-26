@@ -1,0 +1,215 @@
+@using System.Globalization
+@model KomisyonBasvuruDetayViewModel
+@{
+    ViewData["Title"] = "Başvuru İnceleme";
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
+}
+
+<partial name="_PersonelUstBar" model="Model.UstBar" />
+
+<main class="page">
+    <a class="back-link" asp-action="Panel">Panele dön</a>
+
+    <partial name="_Bildirim" />
+
+    <div class="bento">
+
+        <section class="card hero span-8">
+            <partial name="_BasvuruDurumRozeti" model="Model.Durum" />
+            <div>
+                <h1 class="hero__title">@Model.AdSoyad</h1>
+                <p class="hero__text" style="margin-top:16px">
+                    Başvuru @Model.BasvuruTarihi.ToString("d MMMM yyyy, HH:mm", tr) tarihinde oluşturuldu.
+                    @if (Model.OturumTarihi.HasValue)
+                    {
+                        <text>Mezuniyet oturumu: <strong>@Model.OturumTarihi.Value.ToString("d MMMM yyyy", tr)</strong>.</text>
+                    }
+                    else
+                    {
+                        <text>Henüz bir mezuniyet oturumuna atanmadı.</text>
+                    }
+                </p>
+            </div>
+        </section>
+
+        <section class="card card--accent cta span-4">
+            <div>
+                <span class="eyebrow">Komisyon oyları</span>
+                <p class="verdict" style="margin-top:14px">@Model.OnaySayisi/@Model.ToplamUye</p>
+            </div>
+            <p class="cta__text">
+                @if (Model.Durum == BasvuruDurumu.KomisyonOnayladi)
+                {
+                    @("Başvuru komisyonca onaylandı.")
+                }
+                else
+                {
+                    @($"Onay için {BasvuruKurallari.KomisyonOnayEsigi} oy gerekli. {Model.RetSayisi} ret oyu var.")
+                }
+            </p>
+        </section>
+
+        <section class="card span-7">
+            <div class="card__head">
+                <h2 class="card__title">Öğrenci bilgileri</h2>
+            </div>
+
+            <dl class="info">
+                <div>
+                    <dt>GANO</dt>
+                    <dd class="metric">
+                        @if (Model.Gano.HasValue)
+                        {
+                            @Model.Gano.Value.ToString("0.00", tr)<small> / 4,00</small>
+                        }
+                        else
+                        {
+                            <span class="empty">—</span>
+                        }
+                    </dd>
+                </div>
+                <div>
+                    <dt>Öğrenci no</dt>
+                    <dd>@Model.OgrenciNo</dd>
+                </div>
+                <div>
+                    <dt>Ad soyad</dt>
+                    <dd>@Model.AdSoyad</dd>
+                </div>
+                <div>
+                    <dt>Bölüm</dt>
+                    <dd>@(Model.Bolum ?? "—")</dd>
+                </div>
+                <div>
+                    <dt>Mezuniyete uygun mu?</dt>
+                    <dd>@(Model.MezuniyetUygun switch { true => "Evet", false => "Hayır", null => "—" })</dd>
+                </div>
+                <div>
+                    <dt>Çalışma durumu</dt>
+                    <dd>
+                        @if (Model.CalismaDurumu.HasValue)
+                        {
+                            @Model.CalismaDurumu.Value.Metin()
+                            @if (!string.IsNullOrWhiteSpace(Model.CalistigiYer))
+                            {
+                                <span class="empty"> · @Model.CalistigiYer</span>
+                            }
+                        }
+                        else
+                        {
+                            <span class="empty">Girilmedi</span>
+                        }
+                    </dd>
+                </div>
+                <div class="info__wide">
+                    <dt>E-posta</dt>
+                    <dd>@if (string.IsNullOrWhiteSpace(Model.Eposta)) { <span class="empty">Girilmedi</span> } else { <a href="mailto:@Model.Eposta">@Model.Eposta</a> }</dd>
+                </div>
+                <div class="info__wide">
+                    <dt>Telefon</dt>
+                    <dd>@if (string.IsNullOrWhiteSpace(Model.Telefon)) { <span class="empty">Girilmedi</span> } else { @TelefonNumarasi.Bicimlendir(Model.Telefon) }</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section class="card span-5">
+            <div class="card__head">
+                <h2 class="card__title">Danışman onayı</h2>
+            </div>
+
+            @if (Model.DanismanAdi is null)
+            {
+                <p class="empty-state">Danışman onayı kaydı bulunamadı.</p>
+            }
+            else
+            {
+                <dl class="info">
+                    <div class="info__wide">
+                        <dt>Danışman</dt>
+                        <dd>@Model.DanismanAdi</dd>
+                    </div>
+                    <div class="info__wide">
+                        <dt>Onay tarihi</dt>
+                        <dd>@Model.DanismanOnayTarihi!.Value.ToString("d MMMM yyyy, HH:mm", tr)</dd>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(Model.DanismanNotu))
+                    {
+                        <div class="info__wide">
+                            <dt>Danışman notu</dt>
+                            <dd>@Model.DanismanNotu</dd>
+                        </div>
+                    }
+                </dl>
+            }
+        </section>
+
+        <section class="card span-12">
+            <div class="card__head">
+                <h2 class="card__title">Komisyon oyları<span class="count">@(Model.OnaySayisi + Model.RetSayisi)/@Model.ToplamUye</span></h2>
+            </div>
+
+            <ul class="history">
+                @foreach (var o in Model.Oylar)
+                {
+                    <li>
+                        <div class="history__head">
+                            @if (o.Karar is { } karar)
+                            {
+                                <span class="badge @(karar == KomisyonKararTuru.Onay ? "badge--accent" : "badge--danger")">@karar.Metin()</span>
+                            }
+                            else
+                            {
+                                <span class="badge">Oy vermedi</span>
+                            }
+                            <strong>@(o.BenimMi ? $"{o.UyeAdi} (siz)" : o.UyeAdi)</strong>
+                            @if (o.KararTarihi.HasValue)
+                            {
+                                <span class="history__date">@o.KararTarihi.Value.ToString("d MMMM yyyy, HH:mm", tr)</span>
+                            }
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(o.Aciklama))
+                        {
+                            <p>@o.Aciklama</p>
+                        }
+                    </li>
+                }
+            </ul>
+        </section>
+
+        @if (Model.OyVerebilir)
+        {
+            <section class="card span-12">
+                <h2 class="card__title">Oyunuz</h2>
+                <p class="hero__text" style="margin-top:8px">Oyunuzu bir kez verebilirsiniz; sonradan değiştirilemez. Açıklama isteğe bağlıdır.</p>
+
+                @* Tek form, iki buton: her buton kendi action'ına gönderir. *@
+                <form method="post" class="form" style="margin-top:20px">
+                    <div class="field">
+                        <label for="aciklama">Açıklama</label>
+                        <textarea id="aciklama" name="aciklama" class="input" maxlength="1000"
+                                  placeholder="İsteğe bağlı not"></textarea>
+                    </div>
+
+                    <div class="decision__actions">
+                        <button type="submit" class="btn btn--primary"
+                                asp-action="Onayla" asp-route-id="@Model.BasvuruId">Onayla</button>
+                        <button type="submit" class="btn btn--danger"
+                                asp-action="Reddet" asp-route-id="@Model.BasvuruId">Reddet</button>
+                    </div>
+                </form>
+            </section>
+        }
+        else if (Model.BenimOyum is { } benimOyum)
+        {
+            <section class="card span-12">
+                <h2 class="card__title">Oyunuz</h2>
+                <p class="hero__text" style="margin-top:8px">
+                    Bu başvuruya zaten oy verdiniz:
+                    <span class="badge @(benimOyum.Karar == KomisyonKararTuru.Onay ? "badge--accent" : "badge--danger")">@benimOyum.Karar!.Value.Metin()</span>
+                    <span class="empty"> · @benimOyum.KararTarihi!.Value.ToString("d MMMM yyyy, HH:mm", tr)</span>
+                </p>
+            </section>
+        }
+
+    </div>
+</main>

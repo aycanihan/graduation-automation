@@ -1,0 +1,61 @@
+@model GirisViewModel
+@{
+    ViewData["Title"] = "Giriş";
+}
+
+<div class="auth">
+    <section class="card card--accent auth__hero">
+        <span class="brand">
+            <span class="brand__mark" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5Z" /><path d="M6 12v5c3 2 9 2 12 0v-5" /></svg>
+            </span>
+            Mezuniyet
+        </span>
+
+        <div>
+            <h1 class="auth__title">Mezuniyet sürecin tek ekranda.</h1>
+            <p class="auth__lead" style="margin-top:20px">Başvurunu başlat, danışman ve komisyon kararlarını anlık takip et.</p>
+        </div>
+    </section>
+
+    <main class="auth__main">
+        <div class="auth__stack">
+            <div class="card auth__card">
+                <h2>Giriş yap</h2>
+                <p class="auth__sub">Öğrenci numaranla devam et.</p>
+
+                <form asp-action="Giris" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="alert alert--danger" role="alert"></div>
+
+                    <div class="field">
+                        <label asp-for="OgrenciNo"></label>
+                        <input asp-for="OgrenciNo" class="input" inputmode="numeric" autocomplete="username" placeholder="ör. 20260000001" autofocus />
+                        <span asp-validation-for="OgrenciNo" class="field-validation-error"></span>
+                    </div>
+
+                    @* Mock giriş: şifre alanı şimdilik kontrol edilmiyor.
+                       Üniversite kimlik doğrulama servisi burada devreye girecek. *@
+                    <div class="field">
+                        <label asp-for="Sifre"></label>
+                        <input asp-for="Sifre" class="input" autocomplete="current-password" placeholder="••••••••" />
+                    </div>
+
+                    <button type="submit" class="btn btn--primary btn--block" style="margin-top:8px">
+                        Giriş yap
+                    </button>
+                </form>
+
+                <div class="auth__foot">
+                    <span class="chip">Test no: <code>20260000001</code></span>
+                </div>
+            </div>
+
+            @* Gerçekte üniversite kimlik doğrulaması olacak, şimdilik test amaçlı. *@
+            <p class="auth__alt">Personel misin? <a asp-action="PersonelGiris">Personel girişi</a></p>
+        </div>
+    </main>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

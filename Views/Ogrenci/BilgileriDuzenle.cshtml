@@ -1,0 +1,85 @@
+@model BilgileriDuzenleViewModel
+@{
+    ViewData["Title"] = "İletişim Bilgileri";
+    var calisiyor = Model.CalismaDurumu == CalismaDurumu.Calisiyor;
+}
+
+<partial name="_OgrenciUstBar" model="Model.AdSoyad" />
+
+<main class="page">
+    <a class="back-link" asp-action="Panel">Panele dön</a>
+
+    <div class="bento">
+        <section class="card span-8">
+            <h1 class="page-title">İletişim bilgilerin</h1>
+            <p class="hero__text" style="margin-top:10px">Mezuniyet başvurusu için bu bilgilerin eksiksiz olması gerekiyor.</p>
+
+            <form asp-action="BilgileriDuzenle" method="post" novalidate class="form">
+                <div asp-validation-summary="ModelOnly" class="alert alert--danger" role="alert"></div>
+
+                <fieldset class="field">
+                    <legend class="field__label">Çalışma durumu</legend>
+                    <div class="segmented">
+                        <label class="segmented__option">
+                            <input type="radio" asp-for="CalismaDurumu" value="Calisiyor" data-calisma />
+                            <span>Çalışıyorum</span>
+                        </label>
+                        <label class="segmented__option">
+                            <input type="radio" asp-for="CalismaDurumu" value="Calismiyor" data-calisma />
+                            <span>Çalışmıyorum</span>
+                        </label>
+                    </div>
+                    <span asp-validation-for="CalismaDurumu" class="field-validation-error"></span>
+                </fieldset>
+
+                <div class="field" id="calistigi-yer-alani" @(calisiyor ? "" : "hidden")>
+                    <label asp-for="CalistigiYer"></label>
+                    <input asp-for="CalistigiYer" class="input" autocomplete="organization" placeholder="ör. Aselsan, Konya" />
+                    <span asp-validation-for="CalistigiYer" class="field-validation-error"></span>
+                </div>
+
+                <div class="form__row">
+                    <div class="field">
+                        <label asp-for="Eposta"></label>
+                        <input asp-for="Eposta" type="email" class="input" autocomplete="email" placeholder="ad@ornek.com" />
+                        <span asp-validation-for="Eposta" class="field-validation-error"></span>
+                    </div>
+
+                    <div class="field">
+                        <label asp-for="Telefon"></label>
+                        <input asp-for="Telefon" type="tel" class="input" inputmode="tel" autocomplete="tel" placeholder="0532 123 45 67" />
+                        <span asp-validation-for="Telefon" class="field-validation-error"></span>
+                    </div>
+                </div>
+
+                <div class="form__actions">
+                    <button type="submit" class="btn btn--primary">Kaydet</button>
+                    <a class="btn btn--ghost btn--tall" asp-action="Panel">Vazgeç</a>
+                </div>
+            </form>
+        </section>
+
+        <aside class="card span-4 side-note">
+            <span class="eyebrow">Neden gerekli?</span>
+            <h2 class="card__title" style="margin-top:10px">Mezunlarla iletişim</h2>
+            <p class="hero__text" style="margin-top:10px">
+                Bölüm, mezuniyet sürecinde ve sonrasında seninle bu bilgiler üzerinden iletişim kuracak. Çalışma bilgisi yalnızca mezun istatistikleri için kullanılır.
+            </p>
+        </aside>
+    </div>
+</main>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // "Çalışıyorum" seçilince çalıştığı yer alanını göster.
+        (function () {
+            var alan = document.getElementById('calistigi-yer-alani');
+            document.querySelectorAll('[data-calisma]').forEach(function (radio) {
+                radio.addEventListener('change', function () {
+                    alan.hidden = radio.value !== 'Calisiyor';
+                });
+            });
+        })();
+    </script>
+}

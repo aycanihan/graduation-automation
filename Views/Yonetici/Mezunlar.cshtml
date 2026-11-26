@@ -1,0 +1,83 @@
+@using System.Globalization
+@model YoneticiMezunlarViewModel
+@{
+    ViewData["Title"] = "Mezunlar";
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
+}
+
+<partial name="_PersonelUstBar" model="Model.UstBar" />
+
+<main class="page">
+    <a class="back-link" asp-action="Panel">Panele dön</a>
+
+    <partial name="_Bildirim" />
+
+    <div class="bento">
+
+        <section class="card span-12">
+            <div class="card__head">
+                <h2 class="card__title">
+                    Mezunlar<span class="count">@(Model.Filtreli ? $"{Model.Mezunlar.Count}/{Model.ToplamMezun}" : Model.ToplamMezun.ToString())</span>
+                </h2>
+            </div>
+
+            <form asp-action="Mezunlar" method="get" class="form" style="margin-top:8px" role="search">
+                <div class="field">
+                    <label for="arama">Ad veya öğrenci no</label>
+                    <input id="arama" name="arama" value="@Model.Arama" class="input" type="search"
+                           placeholder="ör. Yalçın ya da 20260000001" autocomplete="off" />
+                </div>
+                <div class="decision__actions">
+                    <button type="submit" class="btn btn--primary">Ara</button>
+                    @if (Model.Filtreli)
+                    {
+                        <a class="btn btn--ghost" asp-action="Mezunlar">Aramayı temizle</a>
+                    }
+                </div>
+            </form>
+        </section>
+
+        <section class="card span-12">
+            @if (Model.Mezunlar.Count == 0)
+            {
+                <p class="empty-state">
+                    @(Model.Filtreli ? $"\"{Model.Arama}\" ile eşleşen mezun bulunamadı." : "Henüz mezun yok.")
+                </p>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Öğrenci no</th>
+                                <th scope="col">Ad soyad</th>
+                                <th scope="col">Bölüm</th>
+                                <th scope="col">GANO</th>
+                                <th scope="col">Oturum</th>
+                                <th scope="col">Mezuniyet tarihi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var m in Model.Mezunlar)
+                            {
+                                <tr>
+                                    <td class="table__num">@m.OgrenciNo</td>
+                                    <td class="table__name">@m.AdSoyad</td>
+                                    <td>@(m.Bolum ?? "—")</td>
+                                    <td class="table__num">@(m.Gano?.ToString("0.00", tr) ?? "—")</td>
+                                    <td>
+                                        @m.OturumTarihi.ToString("d MMMM yyyy", tr)
+                                        <span class="empty"> · @m.OturumTipi.Metin()</span>
+                                    </td>
+                                    <td>@m.MezuniyetTarihi.ToString("d MMMM yyyy", tr)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+    </div>
+</main>

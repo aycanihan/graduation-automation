@@ -1,0 +1,167 @@
+@using System.Globalization
+@model DanismanBasvuruDetayViewModel
+@{
+    ViewData["Title"] = "Başvuru İnceleme";
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
+}
+
+<partial name="_PersonelUstBar" model="Model.UstBar" />
+
+<main class="page">
+    <a class="back-link" asp-action="Panel">Panele dön</a>
+
+    <partial name="_Bildirim" />
+
+    <div class="bento">
+
+        <section class="card hero span-8">
+            <partial name="_BasvuruDurumRozeti" model="Model.Durum" />
+            <div>
+                <h1 class="hero__title">@Model.AdSoyad</h1>
+                <p class="hero__text" style="margin-top:16px">
+                    Başvuru @Model.BasvuruTarihi.ToString("d MMMM yyyy, HH:mm", tr) tarihinde oluşturuldu.
+                    @if (Model.OturumTarihi.HasValue)
+                    {
+                        <text>Mezuniyet oturumu: <strong>@Model.OturumTarihi.Value.ToString("d MMMM yyyy", tr)</strong>.</text>
+                    }
+                    else
+                    {
+                        <text>Henüz bir mezuniyet oturumuna atanmadı.</text>
+                    }
+                </p>
+            </div>
+        </section>
+
+        <section class="card card--accent cta span-4">
+            <div>
+                <span class="eyebrow">Mezuniyete uygun mu?</span>
+                <p class="verdict" style="margin-top:14px">
+                    @(Model.MezuniyetUygun switch { true => "Evet", false => "Hayır", null => "—" })
+                </p>
+            </div>
+            <p class="cta__text">
+                @(Model.MezuniyetUygun is null
+                    ? "Uygunluk bilgisi henüz girilmemiş."
+                    : "Öğrenci işleri sisteminden gelen uygunluk bilgisi.")
+            </p>
+        </section>
+
+        <section class="card span-7">
+            <div class="card__head">
+                <h2 class="card__title">Öğrenci bilgileri</h2>
+            </div>
+
+            <dl class="info">
+                <div>
+                    <dt>GANO</dt>
+                    <dd class="metric">
+                        @if (Model.Gano.HasValue)
+                        {
+                            @Model.Gano.Value.ToString("0.00", tr)<small> / 4,00</small>
+                        }
+                        else
+                        {
+                            <span class="empty">—</span>
+                        }
+                    </dd>
+                </div>
+                <div>
+                    <dt>Öğrenci no</dt>
+                    <dd>@Model.OgrenciNo</dd>
+                </div>
+                <div>
+                    <dt>Ad soyad</dt>
+                    <dd>@Model.AdSoyad</dd>
+                </div>
+                <div>
+                    <dt>Bölüm</dt>
+                    <dd>@(Model.Bolum ?? "—")</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section class="card span-5">
+            <div class="card__head">
+                <h2 class="card__title">İletişim bilgileri</h2>
+            </div>
+
+            <dl class="info">
+                <div class="info__wide">
+                    <dt>Çalışma durumu</dt>
+                    <dd>
+                        @if (Model.CalismaDurumu.HasValue)
+                        {
+                            @Model.CalismaDurumu.Value.Metin()
+                            @if (!string.IsNullOrWhiteSpace(Model.CalistigiYer))
+                            {
+                                <span class="empty"> · @Model.CalistigiYer</span>
+                            }
+                        }
+                        else
+                        {
+                            <span class="empty">Girilmedi</span>
+                        }
+                    </dd>
+                </div>
+                <div class="info__wide">
+                    <dt>E-posta</dt>
+                    <dd>@if (string.IsNullOrWhiteSpace(Model.Eposta)) { <span class="empty">Girilmedi</span> } else { <a href="mailto:@Model.Eposta">@Model.Eposta</a> }</dd>
+                </div>
+                <div class="info__wide">
+                    <dt>Telefon</dt>
+                    <dd>@if (string.IsNullOrWhiteSpace(Model.Telefon)) { <span class="empty">Girilmedi</span> } else { @TelefonNumarasi.Bicimlendir(Model.Telefon) }</dd>
+                </div>
+            </dl>
+        </section>
+
+        @if (Model.KararBekliyor)
+        {
+            <section class="card span-12">
+                <h2 class="card__title">Kararın</h2>
+                <p class="hero__text" style="margin-top:8px">Onaylarsan başvuru komisyon incelemesine geçer. İade ve ret için gerekçe zorunlu; öğrenci bu gerekçeyi görecek.</p>
+
+                @* Tek form, üç buton: her buton kendi action'ına gönderir. Onay'da gerekçe zorunlu değil (formnovalidate). *@
+                <form method="post" class="form" style="margin-top:20px">
+                    <div class="field">
+                        <label for="gerekce">Gerekçe</label>
+                        <textarea id="gerekce" name="gerekce" class="input" maxlength="1000" required
+                                  placeholder="İade veya ret nedenini yaz (onay için isteğe bağlı not)"></textarea>
+                    </div>
+
+                    <div class="decision__actions">
+                        <button type="submit" class="btn btn--primary" formnovalidate
+                                asp-action="Onayla" asp-route-id="@Model.BasvuruId">Onayla</button>
+                        <button type="submit" class="btn btn--outline"
+                                asp-action="IadeEt" asp-route-id="@Model.BasvuruId">İade et</button>
+                        <button type="submit" class="btn btn--danger"
+                                asp-action="Reddet" asp-route-id="@Model.BasvuruId">Reddet</button>
+                    </div>
+                </form>
+            </section>
+        }
+
+        @if (Model.Kararlar.Count > 0)
+        {
+            <section class="card span-12">
+                <h2 class="card__title">Karar geçmişi</h2>
+                <ul class="history">
+                    @foreach (var k in Model.Kararlar)
+                    {
+                        var kararSinifi = k.Karar == DanismanKararTuru.Onay ? "badge--accent" : "badge--danger";
+                        <li>
+                            <div class="history__head">
+                                <span class="badge @kararSinifi">@k.Karar.Metin()</span>
+                                <span class="history__date">@k.KararTarihi.ToString("d MMMM yyyy, HH:mm", tr)</span>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(k.Gerekce))
+                            {
+                                <p>@k.Gerekce</p>
+                            }
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+
+    </div>
+</main>

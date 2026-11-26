@@ -1,0 +1,136 @@
+@using System.Globalization
+@model DanismanPanelViewModel
+@{
+    ViewData["Title"] = "Danışman Paneli";
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
+    var bekleyenSayisi = Model.Bekleyenler.Count;
+}
+
+<partial name="_PersonelUstBar" model="Model.UstBar" />
+
+<main class="page">
+    <partial name="_Bildirim" />
+
+    <div class="bento">
+
+        <section class="card hero span-8">
+            <span class="status @(bekleyenSayisi > 0 ? "status--active" : "")"><span class="status__dot"></span>Merhaba, @Model.UstBar.UnvansizAd</span>
+            <div>
+                <h1 class="hero__title">
+                    @if (bekleyenSayisi > 0)
+                    {
+                        @($"{bekleyenSayisi} başvuru incelemeni bekliyor")
+                    }
+                    else
+                    {
+                        @("Bekleyen başvuru yok")
+                    }
+                </h1>
+                <p class="hero__text" style="margin-top:16px">
+                    Onayladığın başvurular mezuniyet komisyonuna iletilir. İade ve ret için gerekçe yazman gerekir.
+                </p>
+            </div>
+        </section>
+
+        <section class="card card--accent cta span-4">
+            <div>
+                <span class="eyebrow">Sonuçlandırdıkların</span>
+                <h2 class="cta__title" style="margin-top:10px">@Model.Sonuclananlar.Count karar</h2>
+            </div>
+            <dl class="stat-list">
+                <div><dt>Onay</dt><dd>@Model.OnaySayisi</dd></div>
+                <div><dt>İade</dt><dd>@Model.IadeSayisi</dd></div>
+                <div><dt>Ret</dt><dd>@Model.RetSayisi</dd></div>
+            </dl>
+        </section>
+
+        <section class="card span-12">
+            <div class="card__head">
+                <h2 class="card__title">İnceleme bekleyenler<span class="count">@bekleyenSayisi</span></h2>
+            </div>
+
+            @if (bekleyenSayisi == 0)
+            {
+                <p class="empty-state">Şu an incelemen gereken başvuru yok.</p>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Öğrenci</th>
+                                <th scope="col">Öğrenci no</th>
+                                <th scope="col">GANO</th>
+                                <th scope="col">Başvuru tarihi</th>
+                                <th scope="col">Durum</th>
+                                <th scope="col"><span class="visually-hidden">İşlem</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var s in Model.Bekleyenler)
+                            {
+                                <tr>
+                                    <td class="table__name">@s.AdSoyad</td>
+                                    <td class="table__num">@s.OgrenciNo</td>
+                                    <td class="table__num">@(s.Gano?.ToString("0.00", tr) ?? "—")</td>
+                                    <td>@s.BasvuruTarihi.ToString("d MMMM yyyy", tr)</td>
+                                    <td><partial name="_BasvuruDurumRozeti" model="s.Durum" /></td>
+                                    <td><a class="btn btn--primary btn--sm" asp-action="BasvuruDetay" asp-route-id="@s.BasvuruId">İncele</a></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <section class="card span-12">
+            <div class="card__head">
+                <h2 class="card__title">Sonuçlandırdıkların<span class="count">@Model.Sonuclananlar.Count</span></h2>
+            </div>
+
+            @if (Model.Sonuclananlar.Count == 0)
+            {
+                <p class="empty-state">Henüz karar verdiğin bir başvuru yok.</p>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Öğrenci</th>
+                                <th scope="col">Öğrenci no</th>
+                                <th scope="col">GANO</th>
+                                <th scope="col">Başvuru tarihi</th>
+                                <th scope="col">Kararın</th>
+                                <th scope="col">Güncel durum</th>
+                                <th scope="col"><span class="visually-hidden">İşlem</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var s in Model.Sonuclananlar)
+                            {
+                                var kararSinifi = s.Karar == DanismanKararTuru.Onay ? "badge--accent" : "badge--danger";
+                                <tr>
+                                    <td class="table__name">@s.AdSoyad</td>
+                                    <td class="table__num">@s.OgrenciNo</td>
+                                    <td class="table__num">@(s.Gano?.ToString("0.00", tr) ?? "—")</td>
+                                    <td>@s.BasvuruTarihi.ToString("d MMMM yyyy", tr)</td>
+                                    <td>
+                                        <span class="badge @kararSinifi">@s.Karar!.Value.Metin()</span>
+                                        <span class="empty"> · @s.KararTarihi!.Value.ToString("d MMM", tr)</span>
+                                    </td>
+                                    <td><partial name="_BasvuruDurumRozeti" model="s.Durum" /></td>
+                                    <td><a class="btn btn--ghost btn--sm" asp-action="BasvuruDetay" asp-route-id="@s.BasvuruId">İncele</a></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+    </div>
+</main>
