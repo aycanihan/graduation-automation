@@ -1,6 +1,7 @@
 using MezuniyetOtomasyonu.Data;
 using MezuniyetOtomasyonu.Models;
 using MezuniyetOtomasyonu.ViewModels;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -14,10 +15,14 @@ public class AccountController : Controller
     public const string RolSessionKey = "Rol";
 
     private readonly ApplicationDbContext _db;
+    private readonly IPasswordHasher<Kullanici> _sifreHasher;
+    private readonly IPasswordHasher<Ogrenci> _ogrenciSifreHasher;
 
-    public AccountController(ApplicationDbContext db)
+    public AccountController(ApplicationDbContext db, IPasswordHasher<Kullanici> sifreHasher, IPasswordHasher<Ogrenci> ogrenciSifreHasher)
     {
         _db = db;
+        _sifreHasher = sifreHasher;
+        _ogrenciSifreHasher = ogrenciSifreHasher;
     }
 
     [HttpGet]
@@ -40,14 +45,26 @@ public class AccountController : Controller
             return View(model);
         }
 
-        // Mock giriş: şifre kontrol edilmiyor.
-        // Üniversite kimlik doğrulama servisi burada devreye girecek.
         var ogrenciNo = model.OgrenciNo.Trim();
-        var ogrenciVar = await _db.Ogrenciler.AnyAsync(o => o.OgrenciNo == ogrenciNo);
+        var ogrenci = await _db.Ogrenciler.AsNoTracking()
+            .Where(o => o.OgrenciNo == ogrenciNo)
+            .Select(o => new Ogrenci { OgrenciNo = o.OgrenciNo, AdSoyad = o.AdSoyad, SifreHash = o.SifreHash })
+            .FirstOrDefaultAsync();
 
-        if (!ogrenciVar)
+        if (ogrenci is null)
         {
             ModelState.AddModelError(string.Empty, "Öğrenci bulunamadı.");
+            return View(model);
+        }
+
+        // Şifresi tanımlanmamış öğrenci giriş yapamaz; girilen şifre kayıtlı hash ile doğrulanır (personeldeki yöntem).
+        var sifreDogru = !string.IsNullOrEmpty(ogrenci.SifreHash)
+            && _ogrenciSifreHasher.VerifyHashedPassword(ogrenci, ogrenci.SifreHash, model.Sifre!)
+                is PasswordVerificationResult.Success or PasswordVerificationResult.SuccessRehashNeeded;
+
+        if (!sifreDogru)
+        {
+            ModelState.AddModelError(nameof(model.Sifre), "Şifre hatalı.");
             return View(model);
         }
 
@@ -93,6 +110,18 @@ public class AccountController : Controller
             return View(model);
         }
 
+        // Şifresi tanımlanmamış personel giriş yapamaz; girilen şifre kayıtlı hash ile doğrulanır.
+        var sifreDogru = !string.IsNullOrEmpty(kullanici.SifreHash)
+            && _sifreHasher.VerifyHashedPassword(kullanici, kullanici.SifreHash, model.Sifre!)
+                is PasswordVerificationResult.Success or PasswordVerificationResult.SuccessRehashNeeded;
+
+        if (!sifreDogru)
+        {
+            ModelState.AddModelError(nameof(model.Sifre), "Şifre hatalı.");
+            await PersonelListesiniDoldur(model);
+            return View(model);
+        }
+
         // Önceki (öğrenci ya da başka personel) oturumu kalmasın.
         HttpContext.Session.Clear();
         HttpContext.Session.SetInt32(KullaniciIdSessionKey, kullanici.KullaniciId);
@@ -101,12 +130,13 @@ public class AccountController : Controller
         return PersonelAnaSayfasinaYonlendir(kullanici.Rol);
     }
 
-    // Sekreter ekranı hazır olana kadar bölüm sekreteri boş panele gider.
+    // Her rol kendi paneline gider. Tanınmayan rol, oturumu kapatan Personel/Panel'e düşer.
     private IActionResult PersonelAnaSayfasinaYonlendir(KullaniciRol rol) => rol switch
     {
         KullaniciRol.Danisman => RedirectToAction("Panel", "Danisman"),
         KullaniciRol.KomisyonUyesi => RedirectToAction("Panel", "Komisyon"),
         KullaniciRol.BolumBaskani => RedirectToAction("Panel", "Yonetici"),
+        KullaniciRol.BolumSekreteri => RedirectToAction("Panel", "Sekreter"),
         _ => RedirectToAction("Panel", "Personel")
     };
 

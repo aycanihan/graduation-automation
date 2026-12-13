@@ -2,6 +2,7 @@ using System.Globalization;
 using MezuniyetOtomasyonu.Data;
 using MezuniyetOtomasyonu.Helpers;
 using MezuniyetOtomasyonu.Models;
+using MezuniyetOtomasyonu.Services;
 using MezuniyetOtomasyonu.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -11,10 +12,14 @@ namespace MezuniyetOtomasyonu.Controllers;
 public class OgrenciController : Controller
 {
     private readonly ApplicationDbContext _db;
+    private readonly IOgrenciBilgiServisi _ogrenciBilgi;
+    private readonly IMezuniyetUygunlukServisi _uygunluk;
 
-    public OgrenciController(ApplicationDbContext db)
+    public OgrenciController(ApplicationDbContext db, IOgrenciBilgiServisi ogrenciBilgi, IMezuniyetUygunlukServisi uygunluk)
     {
         _db = db;
+        _ogrenciBilgi = ogrenciBilgi;
+        _uygunluk = uygunluk;
     }
 
     private string? OturumdakiOgrenciNo => HttpContext.Session.GetString(AccountController.OgrenciNoSessionKey);
@@ -54,6 +59,14 @@ public class OgrenciController : Controller
         if (model is null)
         {
             return GiriseYonlendir();
+        }
+
+        // Ad-soyad, GANO ve bölüm öğrenci bilgi servisinden gelir (servis yanıt vermezse yerel kayıt kalır).
+        if (await _ogrenciBilgi.OgrenciBilgisiGetirAsync(ogrenciNo) is { } bilgi)
+        {
+            model.AdSoyad = bilgi.AdSoyad;
+            model.Gano = bilgi.Gano;
+            model.Bolum = bilgi.Bolum;
         }
 
         var sonBasvuru = await _db.Basvurular
@@ -120,6 +133,14 @@ public class OgrenciController : Controller
 
         var basvuruId = basvuru.BasvuruId;
         var model = basvuru.Model;
+
+        // Ad-soyad, GANO ve bölüm öğrenci bilgi servisinden gelir (servis yanıt vermezse yerel kayıt kalır).
+        if (await _ogrenciBilgi.OgrenciBilgisiGetirAsync(ogrenciNo) is { } bilgi)
+        {
+            model.AdSoyad = bilgi.AdSoyad;
+            model.Gano = bilgi.Gano;
+            model.Bolum = bilgi.Bolum;
+        }
 
         var danismanKarari = await _db.DanismanKararlari
             .AsNoTracking()
@@ -275,6 +296,9 @@ public class OgrenciController : Controller
         {
             OgrenciNo = ogrenciNo,
             OturumId = oturum?.OturumId,
+            // Uygunluk başvuru anında servisten alınıp başvuruya yazılır; danışman/komisyon bu değeri görür.
+            // Mock null döndüğü için davranış öncekiyle aynı (alan boş kalır).
+            MezuniyetUygun = await _uygunluk.MezuniyeteUygunMuAsync(ogrenciNo),
             OlusturmaTarihi = simdi,
             Durum = BasvuruDurumu.Basvuruldu
         };

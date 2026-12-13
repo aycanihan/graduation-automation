@@ -6,9 +6,14 @@ namespace MezuniyetOtomasyonu.ViewModels;
 
 public class PersonelGirisViewModel
 {
-    [Required(ErrorMessage = "Bir personel seç.")]
+    [Required(ErrorMessage = "Bir personel seçin.")]
     [Display(Name = "Personel")]
     public int? KullaniciId { get; set; }
+
+    [Required(ErrorMessage = "Şifrenizi girin.")]
+    [DataType(DataType.Password)]
+    [Display(Name = "Şifre")]
+    public string? Sifre { get; set; }
 
     // Dropdown seçenekleri; formdan bağlanmaz.
     [BindNever]

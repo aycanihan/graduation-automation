@@ -1,6 +1,7 @@
 using System.Globalization;
 using MezuniyetOtomasyonu.Data;
 using MezuniyetOtomasyonu.Models;
+using MezuniyetOtomasyonu.Services;
 using MezuniyetOtomasyonu.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -19,10 +20,12 @@ public class YoneticiController : Controller
     };
 
     private readonly ApplicationDbContext _db;
+    private readonly MezuniyetService _mezuniyet;
 
-    public YoneticiController(ApplicationDbContext db)
+    public YoneticiController(ApplicationDbContext db, MezuniyetService mezuniyet)
     {
         _db = db;
+        _mezuniyet = mezuniyet;
     }
 
     // Session'da bölüm başkanı rolüyle giriş yapmış, hâlâ aktif bir kullanıcı varsa onu döndürür.
@@ -76,7 +79,8 @@ public class YoneticiController : Controller
                 Durum = o.Durum,
                 SonlandirmaTarihi = o.SonlandirmaTarihi,
                 HazirSayisi = o.Basvurular.Count(b => b.Durum == BasvuruDurumu.KomisyonOnayladi),
-                SurecteSayisi = o.Basvurular.Count(b => SurectekiDurumlar.Contains(b.Durum))
+                SurecteSayisi = o.Basvurular.Count(b => SurectekiDurumlar.Contains(b.Durum)),
+                MezunSayisi = o.Mezunlar.Count()
             })
             .ToListAsync();
 
@@ -89,7 +93,7 @@ public class YoneticiController : Controller
                 OturumTarihi = l.Oturum.PlanlananTarih,
                 OturumTipi = l.Oturum.Tip,
                 OlusturmaTarihi = l.OlusturmaTarihi,
-                OlusturanAdi = l.Olusturan != null ? l.Olusturan.AdSoyad : null,
+                OlusturanAdi = l.Olusturan != null ? l.Olusturan.AdSoyad : "Otomatik",
                 OgrenciSayisi = l.Ogrenciler.Count
             })
             .ToListAsync();
@@ -164,141 +168,223 @@ public class YoneticiController : Controller
             return GiriseYonlendir();
         }
 
-        var oturum = await _db.Oturumlar.AsNoTracking().FirstOrDefaultAsync(o => o.OturumId == id);
-        if (oturum is null)
+        // Erken (elle) liste oluşturma yedek olarak kalır; otomatik görevle aynı ortak mantık kullanılır.
+        var sonuc = await _mezuniyet.ListeOlusturAsync(id, baskan.KullaniciId);
+
+        switch (sonuc.Durum)
         {
-            TempData["Hata"] = "Oturum bulunamadı.";
-            return RedirectToAction(nameof(Panel));
+            case ListeOlusturmaDurumu.OturumBulunamadi:
+                TempData["Hata"] = "Oturum bulunamadı.";
+                break;
+            case ListeOlusturmaDurumu.ZatenOlusturulmus:
+                TempData["Hata"] = "Bu oturum için liste zaten oluşturulmuş.";
+                break;
+            default:
+                TempData["Bilgi"] = $"Liste oluşturuldu: {sonuc.YeniMezun} öğrenci mezun edildi."
+                                    + (sonuc.Atlanan > 0 ? $" {sonuc.Atlanan} öğrenci zaten mezun kaydına sahip olduğu için tekrar eklenmedi." : "");
+                break;
         }
 
-        // Arayüzde buton yalnızca planlı oturumlarda görünse de kural sunucuda da uygulanır.
-        if (oturum.Durum != OturumDurumu.Planli)
+        return RedirectToAction(nameof(Panel));
+    }
+
+    // Rapor ekranında "bekleyen" sayılan başvurular: danışman veya komisyon kararı beklenenler.
+    private static readonly BasvuruDurumu[] BekleyenDurumlar =
+    {
+        BasvuruDurumu.Basvuruldu,
+        BasvuruDurumu.DanismanIncelemesinde,
+        BasvuruDurumu.KomisyonIncelemesinde
+    };
+
+    // Durum dağılımı tablosunda gösterilen durumlar (sırasıyla).
+    private static readonly BasvuruDurumu[] RaporDurumlari =
+    {
+        BasvuruDurumu.Basvuruldu,
+        BasvuruDurumu.DanismanIncelemesinde,
+        BasvuruDurumu.DanismanIadeEtti,
+        BasvuruDurumu.DanismanReddetti,
+        BasvuruDurumu.KomisyonIncelemesinde,
+        BasvuruDurumu.KomisyonOnayladi,
+        BasvuruDurumu.MezunEdildi
+    };
+
+    // Ters girilmiş aralık (başlangıç > bitiş) filtre olarak uygulanmaz.
+    private static bool GecerliAralik(DateOnly? baslangic, DateOnly? bitis) =>
+        baslangic is null || bitis is null || baslangic <= bitis;
+
+    // Mezuniyet tarihine göre (iki uç dahil) süzer. MezuniyetTarihi gün başı (00:00) olarak tutulur.
+    private static IQueryable<Mezun> MezunlariSuz(IQueryable<Mezun> sorgu, DateOnly? baslangic, DateOnly? bitis)
+    {
+        if (baslangic is { } bas)
         {
-            TempData["Hata"] = "Bu oturum için liste zaten oluşturulmuş.";
-            return RedirectToAction(nameof(Panel));
+            var alt = bas.ToDateTime(TimeOnly.MinValue);
+            sorgu = sorgu.Where(m => m.MezuniyetTarihi >= alt);
         }
 
-        var simdi = DateTime.Now;
-
-        // Liste, mezun kayıtları, durum değişiklikleri ve loglar ya hep birlikte yazılır ya hiç.
-        await using var tx = await _db.Database.BeginTransactionAsync();
-
-        // Önce oturum koşullu olarak kapatılır: aynı anda iki istek gelirse yalnızca biri liste oluşturur.
-        var kapatilan = await _db.Oturumlar
-            .Where(o => o.OturumId == id && o.Durum == OturumDurumu.Planli)
-            .ExecuteUpdateAsync(s => s
-                .SetProperty(o => o.Durum, OturumDurumu.Sonlandirildi)
-                .SetProperty(o => o.SonlandirmaTarihi, simdi)
-                .SetProperty(o => o.SonlandiranId, baskan.KullaniciId));
-
-        if (kapatilan == 0)
+        if (bitis is { } bit)
         {
-            await tx.RollbackAsync();
-            TempData["Hata"] = "Bu oturum için liste zaten oluşturulmuş.";
-            return RedirectToAction(nameof(Panel));
+            var ust = bit.AddDays(1).ToDateTime(TimeOnly.MinValue);
+            sorgu = sorgu.Where(m => m.MezuniyetTarihi < ust);
         }
 
-        var basvurular = await _db.Basvurular
-            .Include(b => b.Ogrenci)
-            .Where(b => b.OturumId == id && b.Durum == BasvuruDurumu.KomisyonOnayladi)
-            .OrderBy(b => b.Ogrenci.AdSoyad)
+        return sorgu;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Raporlar(DateOnly? baslangic, DateOnly? bitis)
+    {
+        var baskan = await OturumdakiBaskan();
+        if (baskan is null)
+        {
+            return GiriseYonlendir();
+        }
+
+        string? filtreHatasi = null;
+        if (!GecerliAralik(baslangic, bitis))
+        {
+            filtreHatasi = "Başlangıç tarihi bitiş tarihinden sonra olamaz. Filtre uygulanmadı.";
+        }
+
+        var model = new YoneticiRaporlarViewModel
+        {
+            UstBar = PersonelUstBarViewModel.Olustur(baskan),
+            Baslangic = baslangic,
+            Bitis = bitis,
+            FiltreHatasi = filtreHatasi
+        };
+
+        // Hatalı aralıkta seçilen değerler formda kalır ama sorgulara uygulanmaz.
+        DateOnly? bas = filtreHatasi is null ? baslangic : null;
+        DateOnly? bit = filtreHatasi is null ? bitis : null;
+
+        model.ToplamMezun = await MezunlariSuz(_db.Mezunlar, bas, bit).CountAsync();
+
+        // Bu dönem: en son sonlandırılan oturum (aralıktan bağımsız).
+        var sonOturum = await _db.Oturumlar
+            .AsNoTracking()
+            .Where(o => o.Durum == OturumDurumu.Sonlandirildi)
+            .OrderByDescending(o => o.SonlandirmaTarihi)
+            .ThenByDescending(o => o.PlanlananTarih)
+            .Select(o => new { o.PlanlananTarih, o.Tip, MezunSayisi = o.Mezunlar.Count() })
+            .FirstOrDefaultAsync();
+
+        if (sonOturum is not null)
+        {
+            model.BuDonemTarihi = sonOturum.PlanlananTarih;
+            model.BuDonemTipi = sonOturum.Tip;
+            model.BuDonemMezun = sonOturum.MezunSayisi;
+        }
+
+        model.BekleyenBasvuru = await _db.Basvurular.CountAsync(b => BekleyenDurumlar.Contains(b.Durum));
+        model.ToplamBasvuru = await _db.Basvurular.CountAsync(b => b.Durum != BasvuruDurumu.Taslak);
+
+        // Dönem bazlı: sonlandırılmış (ya da mezunu olan) oturumlar, oturum tarihine göre süzülür.
+        var donemSorgu = _db.Oturumlar.AsNoTracking()
+            .Where(o => o.Durum == OturumDurumu.Sonlandirildi || o.Mezunlar.Any());
+        if (bas is { } b1)
+        {
+            donemSorgu = donemSorgu.Where(o => o.PlanlananTarih >= b1);
+        }
+        if (bit is { } b2)
+        {
+            donemSorgu = donemSorgu.Where(o => o.PlanlananTarih <= b2);
+        }
+
+        model.Donemler = await donemSorgu
+            .OrderBy(o => o.PlanlananTarih)
+            .Select(o => new RaporOturumSatiri
+            {
+                Tarih = o.PlanlananTarih,
+                Tip = o.Tip,
+                MezunSayisi = o.Mezunlar.Count()
+            })
             .ToListAsync();
 
-        var ogrenciNolar = basvurular.Select(b => b.OgrenciNo).Distinct().ToList();
+        var durumSayilari = await _db.Basvurular
+            .AsNoTracking()
+            .Where(b => RaporDurumlari.Contains(b.Durum))
+            .GroupBy(b => b.Durum)
+            .Select(g => new { Durum = g.Key, Adet = g.Count() })
+            .ToDictionaryAsync(x => x.Durum, x => x.Adet);
 
-        // Mezun.OgrenciNo unique: zaten mezun kaydı olan öğrenci için yeni kayıt açılmaz.
-        var zatenMezunlar = (await _db.Mezunlar
-                .Where(m => ogrenciNolar.Contains(m.OgrenciNo))
-                .Select(m => m.OgrenciNo)
-                .ToListAsync())
-            .ToHashSet();
+        model.DurumDagilimi = RaporDurumlari
+            .Select(d => new RaporDurumSatiri { Durum = d, Adet = durumSayilari.GetValueOrDefault(d) })
+            .ToList();
 
-        var liste = new MezuniyetListesi
+        return View(model);
+    }
+
+    // CSV hücresi: ayraç/tırnak/satır sonu varsa tırnaklanır; =, +, -, @ ile başlayan metin
+    // Excel'de formül olarak çalışmasın diye başına ' eklenir.
+    private static string CsvHucre(string? deger)
+    {
+        if (string.IsNullOrEmpty(deger))
         {
-            OturumId = id,
-            OlusturmaTarihi = simdi,
-            OlusturanId = baskan.KullaniciId
-        };
-        _db.MezuniyetListeleri.Add(liste);
-
-        var mezuniyetTarihi = oturum.PlanlananTarih.ToDateTime(TimeOnly.MinValue);
-        var oturumMetni = $"{TarihMetni(oturum.PlanlananTarih)} ({oturum.Tip})";
-        var listedekiler = new HashSet<string>();
-        var yeniMezun = 0;
-        var atlanan = 0;
-
-        foreach (var basvuru in basvurular)
-        {
-            var ogrenci = basvuru.Ogrenci;
-
-            // (ListeId, OgrenciNo) bileşik PK: aynı öğrenci listeye bir kez girer.
-            if (listedekiler.Add(ogrenci.OgrenciNo))
-            {
-                liste.Ogrenciler.Add(new MezuniyetListesiOgrenci { OgrenciNo = ogrenci.OgrenciNo });
-            }
-
-            string detay;
-            if (zatenMezunlar.Contains(ogrenci.OgrenciNo))
-            {
-                atlanan++;
-                detay = $"Durum: {basvuru.Durum} -> {BasvuruDurumu.MezunEdildi}. Öğrencinin mezun kaydı zaten vardı; yeni kayıt açılmadı.";
-            }
-            else
-            {
-                _db.Mezunlar.Add(new Mezun
-                {
-                    OgrenciNo = ogrenci.OgrenciNo,
-                    AdSoyad = ogrenci.AdSoyad,
-                    Bolum = ogrenci.Bolum,
-                    Gano = ogrenci.Gano,
-                    CalismaDurumu = ogrenci.CalismaDurumu,
-                    CalistigiYer = ogrenci.CalistigiYer,
-                    Eposta = ogrenci.Eposta,
-                    Telefon = ogrenci.Telefon,
-                    OturumId = id,
-                    MezuniyetTarihi = mezuniyetTarihi
-                });
-                zatenMezunlar.Add(ogrenci.OgrenciNo);
-                yeniMezun++;
-                detay = $"Durum: {basvuru.Durum} -> {BasvuruDurumu.MezunEdildi}. Oturum: {oturumMetni}";
-            }
-
-            basvuru.Durum = BasvuruDurumu.MezunEdildi;
-
-            _db.IslemLoglari.Add(new IslemLog
-            {
-                BasvuruId = basvuru.BasvuruId,
-                KullaniciId = baskan.KullaniciId,
-                OgrenciNo = ogrenci.OgrenciNo,
-                Islem = "Öğrenci mezun edildi",
-                Detay = detay,
-                Tarih = simdi
-            });
+            return "";
         }
 
-        _db.IslemLoglari.Add(new IslemLog
+        if (deger[0] is '=' or '+' or '-' or '@' or '\t' or '\r')
         {
-            KullaniciId = baskan.KullaniciId,
-            Islem = "Mezuniyet listesi oluşturuldu",
-            Detay = $"Oturum: {oturumMetni}. Listedeki öğrenci: {listedekiler.Count}, yeni mezun: {yeniMezun}"
-                    + (atlanan > 0 ? $", zaten mezun olduğu için atlanan: {atlanan}" : ""),
-            Tarih = simdi
-        });
+            deger = "'" + deger;
+        }
 
-        _db.IslemLoglari.Add(new IslemLog
+        return deger.IndexOfAny(new[] { ';', '"', '\n', '\r' }) >= 0
+            ? "\"" + deger.Replace("\"", "\"\"") + "\""
+            : deger;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> MezunlarCsv(DateOnly? baslangic, DateOnly? bitis)
+    {
+        var baskan = await OturumdakiBaskan();
+        if (baskan is null)
         {
-            KullaniciId = baskan.KullaniciId,
-            Islem = "Mezuniyet oturumu sonlandırıldı",
-            Detay = $"Oturum: {oturumMetni}. Durum: {oturum.Durum} -> {OturumDurumu.Sonlandirildi}",
-            Tarih = simdi
-        });
+            return GiriseYonlendir();
+        }
 
-        await _db.SaveChangesAsync();
-        await tx.CommitAsync();
+        var tr = CultureInfo.GetCultureInfo("tr-TR");
+        var aralikGecerli = GecerliAralik(baslangic, bitis);
 
-        TempData["Bilgi"] = $"Liste oluşturuldu: {yeniMezun} öğrenci mezun edildi."
-                            + (atlanan > 0 ? $" {atlanan} öğrenci zaten mezun kaydına sahip olduğu için tekrar eklenmedi." : "");
-        return RedirectToAction(nameof(Panel));
+        var mezunlar = await MezunlariSuz(_db.Mezunlar.AsNoTracking(),
+                aralikGecerli ? baslangic : null,
+                aralikGecerli ? bitis : null)
+            .OrderByDescending(m => m.MezuniyetTarihi)
+            .ThenBy(m => m.AdSoyad)
+            .Select(m => new
+            {
+                m.OgrenciNo,
+                m.AdSoyad,
+                m.Bolum,
+                m.Gano,
+                OturumTarihi = m.Oturum.PlanlananTarih,
+                OturumTipi = m.Oturum.Tip,
+                m.MezuniyetTarihi
+            })
+            .ToListAsync();
+
+        // Türkçe Excel ayraç olarak ";" ve ondalıkta "," bekler.
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine("Öğrenci no;Ad soyad;Bölüm;GANO;Oturum;Mezuniyet tarihi");
+        foreach (var m in mezunlar)
+        {
+            sb.Append(CsvHucre(m.OgrenciNo)).Append(';')
+              .Append(CsvHucre(m.AdSoyad)).Append(';')
+              .Append(CsvHucre(m.Bolum)).Append(';')
+              .Append(m.Gano?.ToString("0.00", tr) ?? "").Append(';')
+              .Append(CsvHucre($"{m.OturumTarihi.ToString("dd.MM.yyyy", tr)} {m.OturumTipi.Metin()}")).Append(';')
+              .Append(m.MezuniyetTarihi.ToString("dd.MM.yyyy", tr))
+              .AppendLine();
+        }
+
+        // UTF-8 BOM: Excel Türkçe karakterleri (ş, ğ, ı...) doğru okusun.
+        var bom = System.Text.Encoding.UTF8.GetPreamble();
+        var icerik = System.Text.Encoding.UTF8.GetBytes(sb.ToString());
+        var dosya = new byte[bom.Length + icerik.Length];
+        bom.CopyTo(dosya, 0);
+        icerik.CopyTo(dosya, bom.Length);
+
+        var dosyaAdi = $"mezunlar_{DateTime.Today.ToString("yyyyMMdd", CultureInfo.InvariantCulture)}.csv";
+        return File(dosya, "text/csv; charset=utf-8", dosyaAdi);
     }
 
     [HttpGet]

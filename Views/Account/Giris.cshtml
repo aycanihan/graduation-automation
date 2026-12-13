@@ -29,15 +29,15 @@
 
                     <div class="field">
                         <label asp-for="OgrenciNo"></label>
-                        <input asp-for="OgrenciNo" class="input" inputmode="numeric" autocomplete="username" placeholder="ör. 20260000001" autofocus />
+                        <input asp-for="OgrenciNo" class="input" inputmode="numeric" autocomplete="username" placeholder="ör. 22118011045" autofocus />
                         <span asp-validation-for="OgrenciNo" class="field-validation-error"></span>
                     </div>
 
-                    @* Mock giriş: şifre alanı şimdilik kontrol edilmiyor.
-                       Üniversite kimlik doğrulama servisi burada devreye girecek. *@
+                    @* Şifre kayıtlı hash ile (PasswordHasher) doğrulanır. *@
                     <div class="field">
                         <label asp-for="Sifre"></label>
                         <input asp-for="Sifre" class="input" autocomplete="current-password" placeholder="••••••••" />
+                        <span asp-validation-for="Sifre" class="field-validation-error"></span>
                     </div>
 
                     <button type="submit" class="btn btn--primary btn--block" style="margin-top:8px">
@@ -46,7 +46,7 @@
                 </form>
 
                 <div class="auth__foot">
-                    <span class="chip">Test no: <code>20260000001</code></span>
+                    <span class="chip">Test no: <code>22118011045</code> · Şifre: <code>1234</code></span>
                 </div>
             </div>
 

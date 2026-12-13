@@ -8,7 +8,7 @@ public class PersonelUstBarViewModel
     public string? Unvan { get; set; }
     public KullaniciRol Rol { get; set; }
 
-    // "Dr. Öğr. Üyesi Deniz Aksoy" -> "Deniz Aksoy"
+    // "Dr. Öğr. Üyesi Züleyha Yılmaz Acar" -> "Züleyha Yılmaz Acar"
     public string UnvansizAd =>
         !string.IsNullOrEmpty(Unvan) && AdSoyad.StartsWith(Unvan) ? AdSoyad[Unvan.Length..].Trim() : AdSoyad;
 

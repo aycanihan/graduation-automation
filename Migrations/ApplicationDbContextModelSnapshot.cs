@@ -215,81 +215,89 @@ namespace MezuniyetOtomasyonu.Migrations
                         new
                         {
                             KullaniciId = 1,
-                            AdSoyad = "Dr. Öğr. Üyesi Deniz Aksoy",
+                            AdSoyad = "Dr. Öğr. Üyesi Züleyha Yılmaz Acar",
                             Aktif = true,
-                            Eposta = "daksoy@example.edu",
+                            Eposta = "zyilmaz@selcuk.edu.tr",
                             OlusturmaTarihi = new DateTime(2026, 10, 20, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Rol = "Danisman",
+                            SifreHash = "AQAAAAIAAYagAAAAEPe/z+PBrLLRokuzQmMe22WNA91iR+Sq+cr/BJ3pWKs71YMO+pIWgz5KjxxH7MCKGw==",
                             Unvan = "Dr. Öğr. Üyesi"
                         },
                         new
                         {
                             KullaniciId = 2,
-                            AdSoyad = "Prof. Dr. Kemal Ercan",
+                            AdSoyad = "Prof. Dr. Mehmet Öztürk",
                             Aktif = true,
-                            Eposta = "kercan@example.edu",
+                            Eposta = "mozturk@selcuk.edu.tr",
                             OlusturmaTarihi = new DateTime(2026, 10, 20, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Rol = "KomisyonUyesi",
+                            SifreHash = "AQAAAAIAAYagAAAAEK3uZwgJPhiOJeKcAvOqG0HjuMH2Lglvt/CB1IT3dWALqoPIe/2v8t+59qquma8zFg==",
                             Unvan = "Prof. Dr."
                         },
                         new
                         {
                             KullaniciId = 3,
-                            AdSoyad = "Doç. Dr. Selin Toprak",
+                            AdSoyad = "Doç. Dr. Fatma Çelik",
                             Aktif = true,
-                            Eposta = "stoprak@example.edu",
+                            Eposta = "fcelik@selcuk.edu.tr",
                             OlusturmaTarihi = new DateTime(2026, 10, 20, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Rol = "KomisyonUyesi",
+                            SifreHash = "AQAAAAIAAYagAAAAEBKMvXjMw6CjCKKZd9kq0zz6oLePC5gW0xxGf6o9Rts1yY4dAdpio/ZRO+cTa31kqw==",
                             Unvan = "Doç. Dr."
                         },
                         new
                         {
                             KullaniciId = 4,
-                            AdSoyad = "Dr. Öğr. Üyesi Burak Esen",
+                            AdSoyad = "Dr. Öğr. Üyesi Hasan Koç",
                             Aktif = true,
-                            Eposta = "besen@example.edu",
+                            Eposta = "hkoc@selcuk.edu.tr",
                             OlusturmaTarihi = new DateTime(2026, 10, 20, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Rol = "KomisyonUyesi",
+                            SifreHash = "AQAAAAIAAYagAAAAEN4puINPDYDaJzHLznbmZ4dD+B6ypfNqqQbeRKJqeVsGkIQgvbLqfQJI2qbLUHNNbA==",
                             Unvan = "Dr. Öğr. Üyesi"
                         },
                         new
                         {
                             KullaniciId = 5,
-                            AdSoyad = "Dr. Öğr. Üyesi Derya Kılınç",
+                            AdSoyad = "Dr. Öğr. Üyesi Emine Aydın",
                             Aktif = true,
-                            Eposta = "dkilinc@example.edu",
+                            Eposta = "eaydin@selcuk.edu.tr",
                             OlusturmaTarihi = new DateTime(2026, 10, 20, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Rol = "KomisyonUyesi",
+                            SifreHash = "AQAAAAIAAYagAAAAEJrHFAjDysC96w9BpgCB/czKKudArxRMWM2t0m5uNTSH+NsFwrPk0EHsVjShzXPgQg==",
                             Unvan = "Dr. Öğr. Üyesi"
                         },
                         new
                         {
                             KullaniciId = 6,
-                            AdSoyad = "Doç. Dr. Cem Uysal",
+                            AdSoyad = "Doç. Dr. Mustafa Kurt",
                             Aktif = true,
-                            Eposta = "cuysal@example.edu",
+                            Eposta = "mkurt@selcuk.edu.tr",
                             OlusturmaTarihi = new DateTime(2026, 10, 20, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Rol = "KomisyonUyesi",
+                            SifreHash = "AQAAAAIAAYagAAAAEPnP31fpew31w0K9EyG2o3pQ6hOaSPFAwbZ5pNllkUDuj+dkuRbw5YnRU0noD6VSNw==",
                             Unvan = "Doç. Dr."
                         },
                         new
                         {
                             KullaniciId = 7,
-                            AdSoyad = "Prof. Dr. Levent Akın",
+                            AdSoyad = "Prof. Dr. Ahmet Demir",
                             Aktif = true,
-                            Eposta = "lakin@example.edu",
+                            Eposta = "ademir@selcuk.edu.tr",
                             OlusturmaTarihi = new DateTime(2026, 10, 20, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Rol = "BolumBaskani",
+                            SifreHash = "AQAAAAIAAYagAAAAEGm96fWGum9vBwR5QnGBClIPO2scPsGuj9C1hiim5OD/XrdFw1rsNweVH7wGIvmBCA==",
                             Unvan = "Prof. Dr."
                         },
                         new
                         {
                             KullaniciId = 8,
-                            AdSoyad = "Gül Tekin",
+                            AdSoyad = "Ayşe Kaya",
                             Aktif = true,
-                            Eposta = "gtekin@example.edu",
+                            Eposta = "akaya@selcuk.edu.tr",
                             OlusturmaTarihi = new DateTime(2026, 10, 20, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Rol = "BolumSekreteri"
+                            Rol = "BolumSekreteri",
+                            SifreHash = "AQAAAAIAAYagAAAAEOw6x+DbBBreyGr3ofMva6OR7E6ZuN6x1ESo8U5Gs8W8gLnao731L8iB/taJ5iL+zg=="
                         });
                 });
 
@@ -430,6 +438,10 @@ namespace MezuniyetOtomasyonu.Migrations
                     b.Property<DateTime?>("GuncellenmeTarihi")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("SifreHash")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
                     b.Property<string>("Telefon")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
@@ -443,35 +455,138 @@ namespace MezuniyetOtomasyonu.Migrations
                     b.HasData(
                         new
                         {
-                            OgrenciNo = "20260000001",
-                            AdSoyad = "Can Yalçın",
+                            OgrenciNo = "22118011045",
+                            AdSoyad = "Göktürk Demirhan",
                             Bolum = "Bilgisayar Mühendisliği",
                             DanismanId = 1,
-                            Gano = 3.12m
+                            Gano = 3.12m,
+                            SifreHash = "AQAAAAIAAYagAAAAEIOiebFy2q/mJ7oCnpdQRNvN0cpHycdOYMb76qVZrqUdkZeVy8i+tpOqZYlusfbUEQ=="
                         },
                         new
                         {
-                            OgrenciNo = "20260000002",
-                            AdSoyad = "Ece Duman",
+                            OgrenciNo = "22118011002",
+                            AdSoyad = "Elif Şahin",
                             Bolum = "Bilgisayar Mühendisliği",
                             DanismanId = 1,
-                            Gano = 2.87m
+                            Gano = 2.87m,
+                            SifreHash = "AQAAAAIAAYagAAAAEMjxXKeDXxMxZFbD5h/+46jtg0IruJfcN95ySqYmzLMucmnRM+KsM5w526/vFFPVyw=="
                         },
                         new
                         {
-                            OgrenciNo = "20260000003",
-                            AdSoyad = "Onur Bilgin",
+                            OgrenciNo = "22118011003",
+                            AdSoyad = "Mert Yıldız",
                             Bolum = "Bilgisayar Mühendisliği",
                             DanismanId = 1,
-                            Gano = 3.45m
+                            Gano = 3.45m,
+                            SifreHash = "AQAAAAIAAYagAAAAEEbquehVqU3+b3vsgYausCEknyGqPPJhOtxTh/om1iAHFNCnZekE2z9XzsrZSH40qg=="
                         },
                         new
                         {
-                            OgrenciNo = "20260000004",
-                            AdSoyad = "Melis Karaca",
+                            OgrenciNo = "22118011004",
+                            AdSoyad = "Zeynep Arslan",
                             Bolum = "Bilgisayar Mühendisliği",
                             DanismanId = 1,
-                            Gano = 2.65m
+                            Gano = 2.65m,
+                            SifreHash = "AQAAAAIAAYagAAAAEJ4dS9ESLjTiyI2dKAHuqDO89TrvNxRWxbBv/TZSv4mVG6NesmZ+GSirLvR6EQNESQ=="
+                        },
+                        new
+                        {
+                            OgrenciNo = "22118011005",
+                            AdSoyad = "Emre Doğan",
+                            Bolum = "Bilgisayar Mühendisliği",
+                            DanismanId = 1,
+                            Gano = 3.28m,
+                            SifreHash = "AQAAAAIAAYagAAAAEK67kIIuRjLvkJBiI9EB/ElwQiD370vr+aTevGycqoiGberVbABu+DaLF0Dpy8tPpA=="
+                        },
+                        new
+                        {
+                            OgrenciNo = "22118011006",
+                            AdSoyad = "Selin Aktaş",
+                            Bolum = "Bilgisayar Mühendisliği",
+                            DanismanId = 1,
+                            Gano = 2.94m,
+                            SifreHash = "AQAAAAIAAYagAAAAEM6Ld0MxFa3HbyFF5B3iRWZtyDZZNC6aoZqSakr4KQguUI0pQ/XGQhuz3Dj/aMkK2Q=="
+                        },
+                        new
+                        {
+                            OgrenciNo = "22118011007",
+                            AdSoyad = "Burak Özkan",
+                            Bolum = "Bilgisayar Mühendisliği",
+                            DanismanId = 1,
+                            Gano = 3.61m,
+                            SifreHash = "AQAAAAIAAYagAAAAEAogJFsVvXnBSBxpM38Zu4IX2d0JO0jDajJolOPv0NPyVAiU5GOedAZ7RimYzKi8rA=="
+                        },
+                        new
+                        {
+                            OgrenciNo = "22118011008",
+                            AdSoyad = "Büşra Kılıç",
+                            Bolum = "Bilgisayar Mühendisliği",
+                            DanismanId = 1,
+                            Gano = 2.41m,
+                            SifreHash = "AQAAAAIAAYagAAAAEDzX/CYDcta/rEptaMtg56H6w9OwHrq/QBmGZBABSlbzIhXoUQoD9pgvUHVHiO6Tow=="
+                        },
+                        new
+                        {
+                            OgrenciNo = "22118011009",
+                            AdSoyad = "Yusuf Çetin",
+                            Bolum = "Bilgisayar Mühendisliği",
+                            DanismanId = 1,
+                            Gano = 3.05m,
+                            SifreHash = "AQAAAAIAAYagAAAAEPJEYFcejDfq35/+8UkJCGeM887u8txQF9sc+w2P4YNidJtT6xHnpDOLQ9TtTBOJSg=="
+                        },
+                        new
+                        {
+                            OgrenciNo = "22118011010",
+                            AdSoyad = "Deniz Korkmaz",
+                            Bolum = "Bilgisayar Mühendisliği",
+                            DanismanId = 1,
+                            Gano = 3.37m,
+                            SifreHash = "AQAAAAIAAYagAAAAEAb0iwGdSGeXo5T4eALq1Be79mSVrq4EbqKCiFDOh0GC8i4PDt/eSl1Ukr6ceuXeOg=="
+                        },
+                        new
+                        {
+                            OgrenciNo = "22118011011",
+                            AdSoyad = "Ceren Aydemir",
+                            Bolum = "Bilgisayar Mühendisliği",
+                            DanismanId = 1,
+                            Gano = 3.74m,
+                            SifreHash = "AQAAAAIAAYagAAAAEAsk2NujX1eRrKxXnc6PWVdYeOt9Wry42yTD3dEWmxGFDghFTY5rlLkc0DFr8r5fBw=="
+                        },
+                        new
+                        {
+                            OgrenciNo = "22118011012",
+                            AdSoyad = "Oğuzhan Polat",
+                            Bolum = "Bilgisayar Mühendisliği",
+                            DanismanId = 1,
+                            Gano = 2.78m,
+                            SifreHash = "AQAAAAIAAYagAAAAED0UMgrRsp/+YTXkXMJyBOxUBI7Dl+/BKTvFccQse5JAuRKFNmhS7jR2m+ja57A3bQ=="
+                        },
+                        new
+                        {
+                            OgrenciNo = "22118011013",
+                            AdSoyad = "İrem Bulut",
+                            Bolum = "Bilgisayar Mühendisliği",
+                            DanismanId = 1,
+                            Gano = 3.19m,
+                            SifreHash = "AQAAAAIAAYagAAAAEPQVk0OLp2tf2WKBBnK8HO+I993TnOtoLwjSdLSsuUtmDHmvuWXe/Na+IDDN+owFQQ=="
+                        },
+                        new
+                        {
+                            OgrenciNo = "22118011014",
+                            AdSoyad = "Kerem Şimşek",
+                            Bolum = "Bilgisayar Mühendisliği",
+                            DanismanId = 1,
+                            Gano = 2.96m,
+                            SifreHash = "AQAAAAIAAYagAAAAEK8lQK7YejskdnpwPNNnwq5cb9y4YLlewjHjE8QDBwyezWZAQVsXxHBFGOp6mwNmjA=="
+                        },
+                        new
+                        {
+                            OgrenciNo = "22118011015",
+                            AdSoyad = "Nazlı Erdem",
+                            Bolum = "Bilgisayar Mühendisliği",
+                            DanismanId = 1,
+                            Gano = 3.52m,
+                            SifreHash = "AQAAAAIAAYagAAAAEFWwF5ree2GHyc45rUDxT3P/Hretwy8x1dwGh8SDoXoOftZsnVMZUmKdo8e5Fl9fmw=="
                         });
                 });
 

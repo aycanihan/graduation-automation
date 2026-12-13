@@ -8,6 +8,7 @@ public class GirisViewModel
     [Display(Name = "Öğrenci numarası")]
     public string OgrenciNo { get; set; } = "";
 
+    [Required(ErrorMessage = "Şifreni gir.")]
     [DataType(DataType.Password)]
     [Display(Name = "Şifre")]
     public string? Sifre { get; set; }

@@ -30,6 +30,10 @@ public class Ogrenci
 
     public DateTime? GuncellenmeTarihi { get; set; }
 
+    // PasswordHasher<Ogrenci> ile üretilmiş hash; düz metin şifre saklanmaz.
+    [MaxLength(256)]
+    public string? SifreHash { get; set; }
+
     public Kullanici? Danisman { get; set; }
     public ICollection<Basvuru> Basvurular { get; set; } = new List<Basvuru>();
     public ICollection<MezuniyetListesiOgrenci> ListeKayitlari { get; set; } = new List<MezuniyetListesiOgrenci>();

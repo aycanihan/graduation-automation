@@ -1,0 +1,249 @@
+@using System.Globalization
+@model YoneticiRaporlarViewModel
+@{
+    ViewData["Title"] = "Raporlar";
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
+    var inv = CultureInfo.InvariantCulture;
+    var basDeger = Model.Baslangic?.ToString("yyyy-MM-dd", inv);
+    var bitDeger = Model.Bitis?.ToString("yyyy-MM-dd", inv);
+
+    // CSV indirme, geçerli bir filtre varsa aynı aralığı kullanır.
+    var csvBas = Model.FiltreHatasi is null ? basDeger : null;
+    var csvBit = Model.FiltreHatasi is null ? bitDeger : null;
+    var aralikUygulandi = Model.Filtreli && Model.FiltreHatasi is null;
+
+    string AralikMetni()
+    {
+        var bas = Model.Baslangic?.ToString("d MMMM yyyy", tr);
+        var bit = Model.Bitis?.ToString("d MMMM yyyy", tr);
+        return (bas, bit) switch
+        {
+            (not null, not null) => $"{bas} – {bit}",
+            (not null, null) => $"{bas} ve sonrası",
+            (null, not null) => $"{bit} ve öncesi",
+            _ => ""
+        };
+    }
+
+    var grafikEtiketleri = Model.Donemler
+        .Select(d => $"{d.Tarih.ToString("d MMM yyyy", tr)} · {d.Tip.Metin()}")
+        .ToList();
+    var grafikDegerleri = Model.Donemler.Select(d => d.MezunSayisi).ToList();
+}
+
+<partial name="_PersonelUstBar" model="Model.UstBar" />
+
+<main class="page">
+    <a class="back-link" asp-action="Panel">Panele dön</a>
+
+    <partial name="_Bildirim" />
+
+    <div class="bento">
+
+        <section class="card span-12">
+            <div class="card__head">
+                <h2 class="card__title">Raporlar</h2>
+            </div>
+            <p class="empty" style="line-height:1.5">
+                Mezun sayılarını tarih aralığına göre süzebilir, mezun listesini CSV olarak indirebilirsiniz.
+            </p>
+
+            @if (Model.FiltreHatasi is not null)
+            {
+                <div class="alert alert--danger" role="alert" style="margin-top:16px">@Model.FiltreHatasi</div>
+            }
+
+            <form asp-action="Raporlar" method="get" class="form" style="margin-top:20px">
+                <div class="form__row">
+                    <div class="field">
+                        <label for="baslangic">Başlangıç tarihi</label>
+                        <input id="baslangic" name="baslangic" type="date" class="input" value="@basDeger" />
+                    </div>
+                    <div class="field">
+                        <label for="bitis">Bitiş tarihi</label>
+                        <input id="bitis" name="bitis" type="date" class="input" value="@bitDeger" />
+                    </div>
+                </div>
+                <div class="decision__actions">
+                    <button type="submit" class="btn btn--primary">Filtrele</button>
+                    @if (Model.Filtreli)
+                    {
+                        <a class="btn btn--ghost" asp-action="Raporlar">Filtreyi temizle</a>
+                    }
+                    <a class="btn btn--outline" asp-action="MezunlarCsv"
+                       asp-route-baslangic="@csvBas" asp-route-bitis="@csvBit">Mezunları CSV indir</a>
+                </div>
+            </form>
+        </section>
+
+        <section class="card card--accent span-3">
+            <span class="eyebrow">@(aralikUygulandi ? "Aralıktaki mezun" : "Toplam mezun")</span>
+            <p class="metric" style="margin-top:14px">@Model.ToplamMezun</p>
+            @if (aralikUygulandi)
+            {
+                <p class="cta__text">@AralikMetni()</p>
+            }
+        </section>
+
+        <section class="card span-3">
+            <span class="eyebrow">Bu dönem mezun</span>
+            <p class="metric" style="margin-top:14px">@Model.BuDonemMezun</p>
+            <p class="empty" style="margin-top:10px;line-height:1.4">
+                @if (Model.BuDonemTarihi is { } donem)
+                {
+                    @($"{donem.ToString("d MMMM yyyy", tr)} · {Model.BuDonemTipi?.Metin()}")
+                }
+                else
+                {
+                    @("Henüz sonlandırılmış oturum yok")
+                }
+            </p>
+        </section>
+
+        <section class="card span-3">
+            <span class="eyebrow">Bekleyen başvuru</span>
+            <p class="metric" style="margin-top:14px">@Model.BekleyenBasvuru</p>
+            <p class="empty" style="margin-top:10px;line-height:1.4">Danışman veya komisyon kararı bekleniyor</p>
+        </section>
+
+        <section class="card span-3">
+            <span class="eyebrow">Toplam başvuru</span>
+            <p class="metric" style="margin-top:14px">@Model.ToplamBasvuru</p>
+        </section>
+
+        <section class="card span-12">
+            <div class="card__head">
+                <h2 class="card__title">Dönem bazlı mezun sayıları</h2>
+                @if (aralikUygulandi)
+                {
+                    <span class="badge badge--accent">@AralikMetni()</span>
+                }
+            </div>
+
+            @if (Model.Donemler.Count == 0)
+            {
+                <p class="empty-state">
+                    @(aralikUygulandi ? "Seçtiğiniz aralıkta sonlandırılmış oturum yok." : "Henüz sonlandırılmış oturum yok.")
+                </p>
+            }
+            else
+            {
+                <div class="chart-wrap">
+                    <canvas id="donemGrafigi" role="img" aria-label="Oturum başına mezun sayısı çubuk grafiği"></canvas>
+                </div>
+            }
+        </section>
+
+        <section class="card span-7">
+            <div class="card__head">
+                <h2 class="card__title">Oturumlar<span class="count">@Model.Donemler.Count</span></h2>
+            </div>
+
+            @if (Model.Donemler.Count == 0)
+            {
+                <p class="empty-state">Gösterilecek oturum yok.</p>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Tarih</th>
+                                <th scope="col">Tip</th>
+                                <th scope="col">Mezun</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var d in Model.Donemler)
+                            {
+                                <tr>
+                                    <td class="table__name">@d.Tarih.ToString("d MMMM yyyy", tr)</td>
+                                    <td>@d.Tip.Metin()</td>
+                                    <td class="table__num">@d.MezunSayisi</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <section class="card span-5">
+            <div class="card__head">
+                <h2 class="card__title">Başvuru durumu dağılımı</h2>
+            </div>
+
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Durum</th>
+                            <th scope="col">Adet</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var d in Model.DurumDagilimi)
+                        {
+                            <tr>
+                                <td class="table__name">@d.Durum.PersonelMetin()</td>
+                                <td class="table__num">@d.Adet</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </div>
+</main>
+
+@section Scripts {
+    @if (Model.Donemler.Count > 0)
+    {
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+        <script>
+            (function () {
+                var tuval = document.getElementById("donemGrafigi");
+                // CDN yüklenemezse grafik çizilmez; aynı veri tabloda zaten var.
+                if (!tuval || typeof Chart === "undefined") {
+                    return;
+                }
+
+                var stil = getComputedStyle(document.documentElement);
+                var renk = function (ad, yedek) { return (stil.getPropertyValue(ad) || "").trim() || yedek; };
+
+                Chart.defaults.font.family = renk("--font-body", "Inter, system-ui, sans-serif");
+                Chart.defaults.color = renk("--muted", "#6C7079");
+
+                new Chart(tuval, {
+                    type: "bar",
+                    data: {
+                        labels: @Json.Serialize(grafikEtiketleri),
+                        datasets: [{
+                            label: "Mezun",
+                            data: @Json.Serialize(grafikDegerleri),
+                            backgroundColor: renk("--accent", "#2743FF"),
+                            hoverBackgroundColor: renk("--accent-hover", "#1A33E6"),
+                            borderRadius: 8,
+                            maxBarThickness: 48
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { grid: { display: false } },
+                            y: {
+                                beginAtZero: true,
+                                ticks: { precision: 0 },
+                                grid: { color: renk("--border", "#E8E9EE") }
+                            }
+                        }
+                    }
+                });
+            })();
+        </script>
+    }
+}

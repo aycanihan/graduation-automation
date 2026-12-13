@@ -43,7 +43,10 @@
                 <div><dt>Planlı</dt><dd>@planli</dd></div>
                 <div><dt>Liste</dt><dd>@Model.Listeler.Count</dd></div>
             </dl>
-            <a class="btn btn--light" asp-action="Mezunlar">Mezunları görüntüle</a>
+            <div style="display:flex;flex-wrap:wrap;gap:10px">
+                <a class="btn btn--light" asp-action="Mezunlar">Mezunları görüntüle</a>
+                <a class="btn btn--light" asp-action="Raporlar">Raporlar</a>
+            </div>
         </section>
 
         <section class="card span-12">
@@ -66,6 +69,7 @@
                                 <th scope="col">Durum</th>
                                 <th scope="col">Listeye hazır</th>
                                 <th scope="col">Süreçte</th>
+                                <th scope="col">Mezun</th>
                                 <th scope="col"><span class="visually-hidden">İşlem</span></th>
                             </tr>
                         </thead>
@@ -88,8 +92,10 @@
                                             <span class="empty"> · @o.SonlandirmaTarihi.Value.ToString("d MMM", tr)</span>
                                         }
                                     </td>
-                                    <td class="table__num">@o.HazirSayisi</td>
+                                    @* Sonlandırılmış oturumda onaylı başvurular mezun edildiği için "hazır" sayısı anlamsızdır. *@
+                                    <td class="table__num">@(o.Durum == OturumDurumu.Sonlandirildi ? "—" : o.HazirSayisi.ToString())</td>
                                     <td class="table__num">@(o.SurecteSayisi > 0 ? o.SurecteSayisi.ToString() : "—")</td>
+                                    <td class="table__num">@(o.Durum == OturumDurumu.Sonlandirildi ? o.MezunSayisi.ToString() : "—")</td>
                                     <td>
                                         @if (o.ListeOlusturulabilir)
                                         {

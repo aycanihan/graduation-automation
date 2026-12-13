@@ -34,6 +34,9 @@ public class YoneticiOturumSatiri
     // Hâlâ danışman/komisyon aşamasında olan başvurular.
     public int SurecteSayisi { get; set; }
 
+    // Bu oturumda mezun edilen öğrenciler (liste oluşturulduktan sonra dolar).
+    public int MezunSayisi { get; set; }
+
     public bool ListeOlusturulabilir => Durum == OturumDurumu.Planli;
 }
 

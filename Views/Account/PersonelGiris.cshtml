@@ -22,19 +22,24 @@
         <div class="auth__stack">
             <div class="card auth__card">
                 <h2>Personel girişi</h2>
-                <p class="auth__sub">Test için bir personel seç.</p>
+                <p class="auth__sub">Personelinizi seçip şifrenizi girin.</p>
 
-                @* Gerçekte üniversite kimlik doğrulaması olacak, şimdilik test amaçlı:
-                   şifre yok, seed'deki personelden biri seçilerek giriş yapılır. *@
+                @* Personel seçilir, şifre kayıtlı hash ile (PasswordHasher) doğrulanır. *@
                 <form asp-action="PersonelGiris" method="post" novalidate>
                     <div asp-validation-summary="ModelOnly" class="alert alert--danger" role="alert"></div>
 
                     <div class="field">
                         <label asp-for="KullaniciId"></label>
                         <select asp-for="KullaniciId" asp-items="Model.Personeller" class="input" autofocus>
-                            <option value="">Personel seç</option>
+                            <option value="">Personel seçin</option>
                         </select>
                         <span asp-validation-for="KullaniciId" class="field-validation-error"></span>
+                    </div>
+
+                    <div class="field">
+                        <label asp-for="Sifre"></label>
+                        <input asp-for="Sifre" class="input" autocomplete="current-password" />
+                        <span asp-validation-for="Sifre" class="field-validation-error"></span>
                     </div>
 
                     <button type="submit" class="btn btn--primary btn--block" style="margin-top:8px">
@@ -43,7 +48,7 @@
                 </form>
 
                 <div class="auth__foot">
-                    <span class="chip">Test girişi · şifre gerekmez</span>
+                    <span class="chip">Test girişi · Şifre: <code>1234</code></span>
                 </div>
             </div>
 

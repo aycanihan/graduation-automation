@@ -1060,3 +1060,19 @@ textarea.input {
         flex: 1 1 100%;
     }
 }
+
+/* ---------- Raporlar ---------- */
+
+.span-3 { grid-column: span 3; }
+
+.chart-wrap {
+    position: relative;
+    height: 300px;
+    margin-top: 20px;
+}
+
+@media (max-width: 900px) {
+    .bento > .span-3 {
+        grid-column: span 6;
+    }
+}

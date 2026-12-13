@@ -82,7 +82,13 @@
                 </div>
                 <div>
                     <dt>Mezuniyete uygun mu?</dt>
-                    <dd>@(Model.MezuniyetUygun switch { true => "Evet", false => "Hayır", null => "—" })</dd>
+                    <dd>
+                        @(Model.MezuniyetUygun switch { true => "Evet", false => "Hayır", null => "—" })
+                        @if (Model.MezuniyetUygun is null)
+                        {
+                            <span class="empty" style="display:block;margin-top:6px;font-size:13px;font-weight:400;line-height:1.4">Öğrenci danışmanlık otomasyonu bağlandığında otomatik gelecek.</span>
+                        }
+                    </dd>
                 </div>
                 <div>
                     <dt>Çalışma durumu</dt>
